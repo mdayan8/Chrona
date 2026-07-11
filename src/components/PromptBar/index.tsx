@@ -45,7 +45,7 @@ export default function PromptBar() {
 
       const data = await response.json();
       
-      const { reason, changes, updatedWorldGraph, visualPrompt } = data;
+      const { reason, changes, updatedWorldGraph, visualPrompt, motionPrompt } = data;
 
       // Construct Pollinations.ai URL for real-time generative image matching the new state
       const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(visualPrompt)}?width=1200&height=800&nologo=true&seed=${Math.floor(Math.random() * 1000000)}`;
@@ -63,7 +63,8 @@ export default function PromptBar() {
         updatedWorldGraph,
         imageUrl,
         transitionVideoUrl,
-        "AI"
+        "AI",
+        motionPrompt
       );
 
       toast.success(`Commit ${newCommitId} generated: ${reason}`, {

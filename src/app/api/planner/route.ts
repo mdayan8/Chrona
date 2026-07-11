@@ -21,6 +21,7 @@ You must output a STRICT JSON response (and nothing else) containing:
 1. "reason": A short 1-sentence developer-style commit message explaining the semantic update.
 2. "changes": An array of semantic differences (adds, updates, removes) showing exactly what changed.
 3. "visualPrompt": A descriptive, high-quality prompt for an image generator (like Pollinations.ai) to render the new state.
+4. "motionPrompt": An auto-adaptive, highly structured motion transition prompt for Gemini Omni Flash. It must reason about the structural differences between the previous World Graph and the new edits, and describe a smooth, continuous cinematic video transition (e.g. camera pan, object translations, material morphs, and lighting blends) from the preceding state to the new state.
 
 CRITICAL FOR VISUAL CONSISTENCY:
 The "visualPrompt" returned MUST represent a slight, targeted, layout-consistent modification of the current World Graph. It should describe the original room elements and layout precisely, and then specify ONLY the single, subtle, surgical edit requested by the user's prompt.
@@ -80,8 +81,9 @@ Ensure the output is valid JSON and strictly follows the schema. Output only the
                   },
                 },
                 visualPrompt: { type: "STRING" },
+                motionPrompt: { type: "STRING" },
               },
-              required: ["reason", "changes", "visualPrompt"],
+              required: ["reason", "changes", "visualPrompt", "motionPrompt"],
             },
           },
         }),

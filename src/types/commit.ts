@@ -19,5 +19,6 @@ export interface Commit {
   changes: SceneChange[]; // List of semantic changes from previous commit
   previewImage: string; // Image URL/base64 representation of output
   previewVideo?: string; // Video URL/base64 representation of Omni transition
+  motionPrompt?: string; // Auto-adaptive motion prompt compiled for Gemini Omni Flash
   author: "AI" | "User";
 }

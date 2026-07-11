@@ -133,7 +133,8 @@ interface ChronaActions {
     worldGraph: WorldGraph,
     previewImage: string,
     previewVideo?: string,
-    author?: "AI" | "User"
+    author?: "AI" | "User",
+    motionPrompt?: string
   ) => string; // Returns the new commit ID
   selectObject: (id: string | null) => void;
   updateObjectProperty: (objectId: string, propertyName: string, value: any) => void;
@@ -429,7 +430,8 @@ export const useChronaStore = create<ChronaState & ChronaActions>()(
         worldGraph: WorldGraph,
         previewImage: string,
         previewVideo?: string,
-        author: "AI" | "User" = "AI"
+        author: "AI" | "User" = "AI",
+        motionPrompt?: string
       ) => {
         const commitId = Math.random().toString(36).substring(2, 7); // generate 5-character hash e.g. "a8d2"
         const activeBranch = get().activeBranchName;
@@ -446,6 +448,7 @@ export const useChronaStore = create<ChronaState & ChronaActions>()(
           changes,
           previewImage,
           previewVideo,
+          motionPrompt,
           author,
         };
 

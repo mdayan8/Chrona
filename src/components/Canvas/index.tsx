@@ -294,14 +294,25 @@ export default function Canvas() {
             </div>
           )}
 
-          {isCompilingFrame && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-950/40 backdrop-blur-[2px] z-30">
-              <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
-              <div className="text-xs font-bold text-amber-400 font-mono tracking-wider animate-pulse uppercase">
-                OMNI FLASH: Compiling transition frame [{evolutionIndex} ➔ {evolutionIndex + 1}]...
+          {isCompilingFrame && (() => {
+            const upcomingCommit = branchCommits[evolutionIndex + 1];
+            const mPrompt = upcomingCommit?.motionPrompt || 
+              `Smooth cinematic camera pan, morphing layout from commit-${branchCommits[evolutionIndex]?.id} to create: "${upcomingCommit?.prompt || 'new state'}"`;
+
+            return (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-zinc-950/90 backdrop-blur-[3px] p-6 text-center z-30 select-none">
+                <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+                <div className="space-y-1.5 max-w-md">
+                  <div className="text-[10px] font-bold text-amber-500 font-mono tracking-widest uppercase">
+                    OMNI FLASH: COMPILING TRANSITION [{branchCommits[evolutionIndex]?.id} ➔ {upcomingCommit?.id}]
+                  </div>
+                  <p className="text-xs font-semibold text-zinc-300 font-mono italic leading-relaxed">
+                    "{mPrompt}"
+                  </p>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Interactive Bounding Boxes (Object Layer) */}
           {!isAILoading && visibleObjects.map((obj) => {
