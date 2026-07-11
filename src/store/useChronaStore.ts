@@ -167,25 +167,77 @@ const INITIAL_WORLD_ID = "wg_init";
 const INITIAL_COMMIT_ID = "c1_init";
 
 const getInitialState = (): ChronaState => {
-  const initialGraph = createInitialWorldGraph(INITIAL_WORLD_ID, "Luxury Living Room");
-  const initialCommit: Commit = {
+  const c1Graph = createInitialWorldGraph(INITIAL_WORLD_ID, "Luxury Living Room");
+  const c1Commit: Commit = {
     id: INITIAL_COMMIT_ID,
     parent: null,
     branch: "main",
-    timestamp: Date.now(),
-    prompt: "Initial Upload",
-    reason: "Workspace initialized with a modern living room design",
-    worldGraph: initialGraph,
+    timestamp: Date.now() - 5000,
+    prompt: "Initial Room Ingestion",
+    reason: "Workspace initialized with a modern contemporary living room",
+    worldGraph: c1Graph,
     changes: [],
     previewImage: "https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=1200&q=80",
     author: "User",
   };
 
+  // Commit 2: Luxury Penthouse remodel
+  const c2Graph = JSON.parse(JSON.stringify(c1Graph)) as WorldGraph;
+  c2Graph.lighting.color = "#FFF0E0";
+  c2Graph.lighting.intensity = 0.9;
+  c2Graph.lighting.time = "sunset";
+  c2Graph.environment.timeOfDay = "sunset";
+  const sofa = c2Graph.objects.find(o => o.id === "sofa-1");
+  if (sofa) sofa.material = "premium leather";
+
+  const c2CommitId = "c2_lux";
+  const c2Commit: Commit = {
+    id: c2CommitId,
+    parent: INITIAL_COMMIT_ID,
+    branch: "main",
+    timestamp: Date.now() - 3000,
+    prompt: "Turn this room into a luxury penthouse",
+    reason: "Re-designed layout with premium leather finishes and warm sunset lighting",
+    worldGraph: c2Graph,
+    changes: [
+      { action: "UPDATE", object: "Contemporary Sofa", property: "material", old: "fabric", new: "premium leather" },
+      { action: "UPDATE", object: "Lighting", property: "time", old: "day", new: "sunset" }
+    ],
+    previewImage: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80",
+    author: "AI",
+  };
+
+  // Commit 3: Cyberpunk Neon remake
+  const c3Graph = JSON.parse(JSON.stringify(c2Graph)) as WorldGraph;
+  c3Graph.lighting.color = "#A855F7";
+  c3Graph.lighting.time = "neon";
+  c3Graph.environment.timeOfDay = "night";
+  c3Graph.environment.weather = "neon";
+  const plant = c3Graph.objects.find(o => o.id === "plant-1");
+  if (plant) plant.material = "holographic neon glass";
+
+  const c3CommitId = "c3_cyber";
+  const c3Commit: Commit = {
+    id: c3CommitId,
+    parent: c2CommitId,
+    branch: "main",
+    timestamp: Date.now() - 1000,
+    prompt: "Make it nighttime with neon lighting",
+    reason: "Infused cyber-neon lighting, converted fig plant into holographic neon glass",
+    worldGraph: c3Graph,
+    changes: [
+      { action: "UPDATE", object: "Lighting", property: "color", old: "#FFF0E0", new: "#A855F7" },
+      { action: "UPDATE", object: "Fiddle Leaf Fig", property: "material", old: "ceramic", new: "holographic neon glass" }
+    ],
+    previewImage: "https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1200&q=80",
+    author: "AI",
+  };
+
   const initialBranch: Branch = {
     name: "main",
-    headCommitId: INITIAL_COMMIT_ID,
-    commits: [INITIAL_COMMIT_ID],
-    preview: initialCommit.previewImage,
+    headCommitId: c3CommitId,
+    commits: [INITIAL_COMMIT_ID, c2CommitId, c3CommitId],
+    preview: c3Commit.previewImage,
     parentBranch: null,
     createdAt: Date.now(),
   };
@@ -204,9 +256,11 @@ const getInitialState = (): ChronaState => {
     },
     activeBranchName: "main",
     commits: {
-      [INITIAL_COMMIT_ID]: initialCommit,
+      [INITIAL_COMMIT_ID]: c1Commit,
+      [c2CommitId]: c2Commit,
+      [c3CommitId]: c3Commit,
     },
-    activeCommitId: INITIAL_COMMIT_ID,
+    activeCommitId: c3CommitId,
     selectedObjectId: null,
     sidebarTab: "branches",
     canvasMode: "canvas",
