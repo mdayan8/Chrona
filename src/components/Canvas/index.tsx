@@ -5,7 +5,8 @@ import { useChronaStore } from "@/store/useChronaStore";
 import { SceneObject } from "@/types/world";
 import { CanvasControls } from "./CanvasControls";
 import { Badge } from "@/components/ui/badge";
-import { Layers, Maximize2, Move, RotateCw, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Layers, Maximize2, Move, RotateCw, Eye, Play } from "lucide-react";
 import { toast } from "sonner";
 
 // Maps 3D coordinates [x, y, z] to interactive 2D canvas percentages
@@ -43,6 +44,9 @@ export default function Canvas() {
   const updateObjectProperty = useChronaStore((s) => s.updateObjectProperty);
   const setAILoading = useChronaStore((s) => s.setAILoading);
   const addCommit = useChronaStore((s) => s.addCommit);
+  const activeBranchName = useChronaStore((s) => s.activeBranchName);
+  const branches = useChronaStore((s) => s.branches);
+  const checkoutCommit = useChronaStore((s) => s.checkoutCommit);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const currentCommit = commits[activeCommitId];
@@ -55,6 +59,53 @@ export default function Canvas() {
     y3D: number;
   } | null>(null);
   const [annotationPrompt, setAnnotationPrompt] = useState("");
+
+  // Local Omni Flash Video Compiler State
+  const [isPlayingEvolution, setIsPlayingEvolution] = useState(false);
+  const [evolutionIndex, setEvolutionIndex] = useState(0);
+  const [isCompilingFrame, setIsCompilingFrame] = useState(false);
+
+  const activeBranch = branches[activeBranchName];
+  const branchCommits = activeBranch
+    ? activeBranch.commits
+        .map((id) => commits[id])
+        .filter(Boolean)
+        .sort((a, b) => a.timestamp - b.timestamp)
+    : [];
+
+  const handlePlayEvolution = () => {
+    if (branchCommits.length <= 1 || isPlayingEvolution) return;
+
+    setIsPlayingEvolution(true);
+    setEvolutionIndex(0);
+    checkoutCommit(branchCommits[0].id);
+    
+    let currentIdx = 0;
+    const runStep = () => {
+      if (currentIdx >= branchCommits.length - 1) {
+        setTimeout(() => {
+          setIsPlayingEvolution(false);
+          toast.success("Omni Flash: Finished evolution animation loop!");
+        }, 1500);
+        return;
+      }
+
+      setIsCompilingFrame(true);
+      
+      // Simulate Omni Flash motion interpolation wait (800ms)
+      setTimeout(() => {
+        setIsCompilingFrame(false);
+        currentIdx++;
+        setEvolutionIndex(currentIdx);
+        checkoutCommit(branchCommits[currentIdx].id);
+        
+        // Schedule next transition
+        setTimeout(runStep, 1500);
+      }, 800);
+    };
+
+    setTimeout(runStep, 1000);
+  };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isAILoading) return;
@@ -196,8 +247,21 @@ export default function Canvas() {
           {currentCommit.id === "c1_init" ? "BASE PREVIEW" : `RENDER: commit-${currentCommit.id}`}
         </Badge>
 
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          <Badge className="bg-zinc-900/90 border-zinc-800 text-zinc-400 font-mono backdrop-blur shadow-md uppercase">
+        <div className="flex items-center gap-2 pointer-events-auto">
+          {branchCommits.length > 1 && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isPlayingEvolution}
+              onClick={handlePlayEvolution}
+              className="h-7 px-2 bg-zinc-900/90 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-100 text-amber-400 gap-1.5 text-[10px] font-bold font-mono uppercase shadow-md animate-pulse"
+            >
+              <Play className="w-3 h-3 fill-amber-400" />
+              {isPlayingEvolution ? "Animating Omni..." : "Animate Evolution (Omni)"}
+            </Button>
+          )}
+
+          <Badge className="bg-zinc-900/90 border-zinc-800 text-zinc-400 font-mono backdrop-blur shadow-md uppercase h-7">
             {worldGraph.environment.timeOfDay} / {worldGraph.environment.weather}
           </Badge>
         </div>
@@ -217,7 +281,7 @@ export default function Canvas() {
             src={previewImage}
             alt={currentCommit.prompt}
             className={`object-cover w-full h-full transition-all duration-500 ${
-              isAILoading ? "opacity-30 blur-sm scale-98" : "opacity-100 scale-100"
+              isAILoading || isCompilingFrame ? "opacity-30 blur-sm scale-98" : "opacity-100 scale-100"
             }`}
           />
 
@@ -226,6 +290,15 @@ export default function Canvas() {
               <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
               <div className="text-sm font-semibold text-zinc-100 font-mono tracking-wider animate-pulse">
                 REALITY DIFF ENGINE COMPILING...
+              </div>
+            </div>
+          )}
+
+          {isCompilingFrame && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-zinc-950/40 backdrop-blur-[2px] z-30">
+              <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+              <div className="text-xs font-bold text-amber-400 font-mono tracking-wider animate-pulse uppercase">
+                OMNI FLASH: Compiling transition frame [{evolutionIndex} ➔ {evolutionIndex + 1}]...
               </div>
             </div>
           )}
