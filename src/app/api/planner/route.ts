@@ -20,8 +20,7 @@ You receive a semantic "World Graph" (representing objects, lighting, camera, en
 You must output a STRICT JSON response (and nothing else) containing:
 1. "reason": A short 1-sentence developer-style commit message explaining the semantic update.
 2. "changes": An array of semantic differences (adds, updates, removes) showing exactly what changed.
-3. "updatedWorldGraph": The complete updated World Graph with the edits applied.
-4. "visualPrompt": A descriptive, high-quality prompt for an image generator (like Pollinations.ai) to render the new state.
+3. "visualPrompt": A descriptive, high-quality prompt for an image generator (like Pollinations.ai) to render the new state.
 
 CRITICAL FOR VISUAL CONSISTENCY:
 The "visualPrompt" returned MUST represent a slight, targeted, layout-consistent modification of the current World Graph. It should describe the original room elements and layout precisely, and then specify ONLY the single, subtle, surgical edit requested by the user's prompt.
@@ -80,63 +79,9 @@ Ensure the output is valid JSON and strictly follows the schema. Output only the
                     required: ["action", "object"],
                   },
                 },
-                updatedWorldGraph: {
-                  type: "OBJECT",
-                  properties: {
-                    id: { type: "STRING" },
-                    title: { type: "STRING" },
-                    camera: {
-                      type: "OBJECT",
-                      properties: {
-                        position: { type: "ARRAY", items: { type: "NUMBER" } },
-                        rotation: { type: "ARRAY", items: { type: "NUMBER" } },
-                        fov: { type: "NUMBER" },
-                      },
-                      required: ["position", "rotation", "fov"],
-                    },
-                    environment: {
-                      type: "OBJECT",
-                      properties: {
-                        weather: { type: "STRING" },
-                        timeOfDay: { type: "STRING" },
-                        background: { type: "STRING" },
-                      },
-                      required: ["weather", "timeOfDay", "background"],
-                    },
-                    lighting: {
-                      type: "OBJECT",
-                      properties: {
-                        intensity: { type: "NUMBER" },
-                        color: { type: "STRING" },
-                        shadows: { type: "BOOLEAN" },
-                        time: { type: "STRING" },
-                      },
-                      required: ["intensity", "color", "shadows", "time"],
-                    },
-                    objects: {
-                      type: "ARRAY",
-                      items: {
-                        type: "OBJECT",
-                        properties: {
-                          id: { type: "STRING" },
-                          type: { type: "STRING" },
-                          name: { type: "STRING" },
-                          position: { type: "ARRAY", items: { type: "NUMBER" } },
-                          rotation: { type: "ARRAY", items: { type: "NUMBER" } },
-                          scale: { type: "ARRAY", items: { type: "NUMBER" } },
-                          material: { type: "STRING" },
-                          color: { type: "STRING" },
-                          visibility: { type: "BOOLEAN" },
-                        },
-                        required: ["id", "type", "name", "position", "rotation", "scale", "material", "visibility"],
-                      },
-                    },
-                  },
-                  required: ["id", "title", "camera", "environment", "lighting", "objects"],
-                },
                 visualPrompt: { type: "STRING" },
               },
-              required: ["reason", "changes", "updatedWorldGraph", "visualPrompt"],
+              required: ["reason", "changes", "visualPrompt"],
             },
           },
         }),
@@ -162,6 +107,48 @@ Ensure the output is valid JSON and strictly follows the schema. Output only the
     }
 
     const parsedData = JSON.parse(textOutput);
+
+    // Apply the changes semantically to the WorldGraph locally on the server (fail-safe & sub-millisecond)
+    const updatedGraph = JSON.parse(JSON.stringify(worldGraph));
+
+    if (parsedData.changes && Array.isArray(parsedData.changes)) {
+      parsedData.changes.forEach((ch: any) => {
+        if (ch.object === "Lighting") {
+          if (ch.property && updatedGraph.lighting) {
+            (updatedGraph.lighting as any)[ch.property] = ch.new;
+          }
+        } else if (ch.object === "Environment") {
+          if (ch.property && updatedGraph.environment) {
+            (updatedGraph.environment as any)[ch.property] = ch.new;
+          }
+        } else {
+          // Find existing object by name or ID
+          const obj = updatedGraph.objects.find(
+            (o: any) => o.name === ch.object || o.id === ch.object
+          );
+          if (obj && ch.property) {
+            (obj as any)[ch.property] = ch.new;
+          } else if (ch.action === "ADD") {
+            const newId = `obj_${Math.random().toString(36).substring(2, 7)}`;
+            updatedGraph.objects.push({
+              id: newId,
+              type: ch.property === "material" ? "material" : "object",
+              name: ch.object,
+              position: [0, 0, 1.5],
+              rotation: [0, 0, 0],
+              scale: [1, 1, 1],
+              material: ch.new || "fabric",
+              color: "#ffffff",
+              visibility: true,
+            });
+          } else if (ch.action === "REMOVE" && obj) {
+            obj.visibility = false;
+          }
+        }
+      });
+    }
+
+    parsedData.updatedWorldGraph = updatedGraph;
     return NextResponse.json(parsedData);
   } catch (error: any) {
     console.error("API Error in /api/planner:", error);
